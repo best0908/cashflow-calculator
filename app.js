@@ -20,6 +20,16 @@ const ADMIN_CONFIG_COLLECTION = 'adminConfig';
 const USER_REGISTRY_COLLECTION = 'userRegistry';
 /* 固定的超級管理員，不可被移除 */
 const BOOTSTRAP_ADMINS = ['arxre7777@gmail.com'];
+const DEFAULT_INCOME_CATEGORIES = [
+  { id:'fixed', name:'固定收入', hint:'薪資、津貼等每期固定收入', custom:false },
+  { id:'variable', name:'變動收入', hint:'獎金、接案等不固定收入', custom:false }
+];
+const DEFAULT_EXPENSE_CATEGORIES = [
+  { id:'fixed', name:'固定支出', hint:'房租、貸款等每期固定支出', custom:false },
+  { id:'living', name:'生活費用', hint:'飲食、交通、水電等必要支出', custom:false },
+  { id:'entertainment', name:'娛樂社交', hint:'聚餐、旅遊、休閒娛樂等支出', custom:false },
+  { id:'other', name:'其他支出', hint:'臨時性或未分類的其他支出', custom:false }
+];
 
 /* ── State ── */
 let isDark = false;
@@ -707,28 +717,77 @@ function updateHeaderUI(){
    USER DATA & PERSON DATA
 ================================================================ */
 function defaultPersonRecord(){
-  return { activeTab:0, income:{fixed:'',variable:''}, expense:{fixed:'',living:'',entertainment:'',other:''}, goals:[], history:[] };
+  return {
+    activeTab:0,
+    incomeCategories: DEFAULT_INCOME_CATEGORIES.map(category => ({ ...category, value:'' })),
+    expenseCategories: DEFAULT_EXPENSE_CATEGORIES.map(category => ({ ...category, value:'' })),
+    goals:[],
+    history:[]
+  };
 }
 function defaultUserData(){
   const pid = 'p_' + Date.now().toString(36);
   return { isDark:false, people:[{id:pid,name:'我自己'}], activePerson:pid, personData:{[pid]:defaultPersonRecord()} };
 }
 
+function getDefaultCategories(type){
+  return (type === 'income' ? DEFAULT_INCOME_CATEGORIES : DEFAULT_EXPENSE_CATEGORIES)
+    .map(category => ({ ...category, value:'' }));
+}
+
+function normalizeCategoryEntry(type, category, index){
+  const defaults = type === 'income' ? DEFAULT_INCOME_CATEGORIES : DEFAULT_EXPENSE_CATEGORIES;
+  const fallback = defaults[index] || null;
+  const src = category && typeof category === 'object' ? category : {};
+  const id = typeof src.id === 'string' && src.id.trim()
+    ? src.id.trim()
+    : (fallback ? fallback.id : `${type}_${Date.now().toString(36)}_${index}`);
+  const matchedDefault = defaults.find(item => item.id === id) || fallback;
+  return {
+    id,
+    name: typeof src.name === 'string' && src.name.trim()
+      ? src.name.trim()
+      : (matchedDefault ? matchedDefault.name : `${type === 'income' ? '收入' : '支出'}項目 ${index + 1}`),
+    hint: typeof src.hint === 'string'
+      ? src.hint
+      : (matchedDefault ? matchedDefault.hint : ''),
+    value: src.value != null ? String(src.value) : '',
+    custom: matchedDefault ? false : (typeof src.custom === 'boolean' ? src.custom : true)
+  };
+}
+
+function normalizeCategoryList(type, categories, legacyObject){
+  const defaults = getDefaultCategories(type);
+  if(Array.isArray(categories) && categories.length > 0){
+    const normalized = categories.map((category, index) => normalizeCategoryEntry(type, category, index));
+    const existingIds = new Set(normalized.map(category => category.id));
+    defaults.forEach(defaultCategory => {
+      if(!existingIds.has(defaultCategory.id)){
+        normalized.push({ ...defaultCategory });
+      }
+    });
+    return normalized;
+  }
+  const migrated = defaults.map(category => ({ ...category }));
+  if(legacyObject && typeof legacyObject === 'object'){
+    migrated.forEach(category => {
+      if(legacyObject[category.id] != null){
+        category.value = String(legacyObject[category.id]);
+      }
+    });
+  }
+  return migrated;
+}
+
 function normalizePersonRecord(record){
   const base = defaultPersonRecord();
   const src = record && typeof record === 'object' ? record : {};
+  const incomeCategories = normalizeCategoryList('income', src.incomeCategories, src.income);
+  const expenseCategories = normalizeCategoryList('expense', src.expenseCategories, src.expense);
   return {
     activeTab: src.activeTab === 1 ? 1 : 0,
-    income: {
-      fixed: src.income && src.income.fixed != null ? String(src.income.fixed) : '',
-      variable: src.income && src.income.variable != null ? String(src.income.variable) : ''
-    },
-    expense: {
-      fixed: src.expense && src.expense.fixed != null ? String(src.expense.fixed) : '',
-      living: src.expense && src.expense.living != null ? String(src.expense.living) : '',
-      entertainment: src.expense && src.expense.entertainment != null ? String(src.expense.entertainment) : '',
-      other: src.expense && src.expense.other != null ? String(src.expense.other) : ''
-    },
+    incomeCategories,
+    expenseCategories,
     goals: Array.isArray(src.goals) ? src.goals : base.goals,
     history: Array.isArray(src.history) ? src.history.map((r,i) => r && r.id ? r : {...r, id: (r.period||'').replace(/\//g,'')+i}) : base.history
   };
@@ -860,6 +919,100 @@ function getActivePerson(){
   return ud.people.find(p => p.id === ud.activePerson) || ud.people[0];
 }
 
+function getCategoryKey(type){
+  return type === 'income' ? 'incomeCategories' : 'expenseCategories';
+}
+
+function getCategories(type){
+  const ap = getActivePerson();
+  if(!ap) return [];
+  const pr = getPersonData(ap.id);
+  const key = getCategoryKey(type);
+  return Array.isArray(pr[key]) ? pr[key] : getDefaultCategories(type);
+}
+
+function getCategoryById(type, id){
+  return getCategories(type).find(category => category.id === id) || null;
+}
+
+function getCategoryValue(type, id){
+  const category = getCategoryById(type, id);
+  return category ? (parseFloat(category.value) || 0) : 0;
+}
+
+function getCategoryTotal(type){
+  return getCategories(type).reduce((sum, category) => sum + (parseFloat(category.value) || 0), 0);
+}
+
+function setCategories(type, categories){
+  const ap = getActivePerson();
+  if(!ap) return;
+  const ud = loadUserData();
+  if(!ud.personData[ap.id]) ud.personData[ap.id] = defaultPersonRecord();
+  ud.personData[ap.id][getCategoryKey(type)] = categories.map(category => ({
+    id: category.id,
+    name: category.name,
+    hint: category.hint,
+    value: category.value != null ? String(category.value) : '',
+    custom: !!category.custom
+  }));
+  saveUserData(ud);
+}
+
+function promptAddCategory(type){
+  if(isAdminViewMode()) return;
+  const label = type === 'income' ? '收入' : '支出';
+  const name = prompt(`請輸入新的${label}項目名稱`);
+  if(name === null) return;
+  const trimmedName = name.trim();
+  if(!trimmedName){ alert('名稱不可為空'); return; }
+  const hint = prompt(`請輸入「${trimmedName}」的說明（可留空）`, '') || '';
+  const categories = getCategories(type);
+  categories.push({
+    id: `${type}_${Date.now().toString(36)}`,
+    name: trimmedName,
+    hint: hint.trim(),
+    value: '',
+    custom: true
+  });
+  setCategories(type, categories);
+  renderFinancialInputs();
+  recalc();
+}
+
+function editCategory(type, id){
+  if(isAdminViewMode()) return;
+  const categories = getCategories(type);
+  const category = categories.find(item => item.id === id);
+  if(!category) return;
+  const newName = prompt('項目名稱', category.name);
+  if(newName === null) return;
+  const trimmedName = newName.trim();
+  if(!trimmedName){ alert('名稱不可為空'); return; }
+  const newHint = prompt('項目說明', category.hint || '');
+  if(newHint === null) return;
+  category.name = trimmedName;
+  category.hint = newHint.trim();
+  setCategories(type, categories);
+  renderFinancialInputs();
+  recalc();
+}
+
+function deleteCategory(type, id){
+  if(isAdminViewMode()) return;
+  const categories = getCategories(type);
+  const category = categories.find(item => item.id === id);
+  if(!category) return;
+  if(!category.custom){
+    alert('預設項目不可刪除，可以改名使用。');
+    return;
+  }
+  if(!confirm(`確定刪除「${category.name}」？`)) return;
+  setCategories(type, categories.filter(item => item.id !== id));
+  renderFinancialInputs();
+  recalc();
+}
+
 /* ================================================================
    PEOPLE MANAGEMENT
 ================================================================ */
@@ -971,6 +1124,59 @@ function confirmAddPerson(){
   switchPerson(pid);
 }
 
+function renderFinancialInputs(){
+  const t = T();
+  const readOnly = isAdminViewMode();
+
+  [
+    { type:'income', containerId:'income-items', addRowId:'income-add-row' },
+    { type:'expense', containerId:'expense-items', addRowId:'expense-add-row' }
+  ].forEach(section => {
+    const container = el(section.containerId);
+    if(!container) return;
+    const categories = getCategories(section.type);
+    container.innerHTML = categories.map(category => `
+      <div class="ig">
+        <div class="category-head">
+          <div class="category-title-wrap">
+            <div class="il">${escHtml(category.name)}</div>
+            <div class="ih">${escHtml(category.hint || '可自訂此項目的說明')}</div>
+          </div>
+          ${readOnly ? '' : `
+            <div class="category-actions">
+              <button class="category-action-btn" type="button" title="編輯" style="color:${t.tSecondary};" onclick="editCategory('${section.type}','${category.id}')">✎</button>
+              <button class="category-action-btn" type="button" title="${category.custom ? '刪除' : '預設項目不可刪除'}" style="color:${category.custom ? t.tTertiary : t.border};" onclick="deleteCategory('${section.type}','${category.id}')">✕</button>
+            </div>`}
+        </div>
+        <div class="money-wrap" style="background:${t.input};border-color:${t.inputBorder};">
+          <span class="money-prefix" style="color:${t.inputPrefix};">NT$</span>
+          <input
+            class="money-input js-category-input"
+            type="number"
+            min="0"
+            placeholder="0"
+            data-cat-type="${section.type}"
+            data-cat-id="${category.id}"
+            value="${escHtml(category.value || '')}"
+            oninput="recalc()"
+          />
+        </div>
+      </div>`).join('');
+
+    const addRow = el(section.addRowId);
+    if(addRow){
+      addRow.style.display = readOnly ? 'none' : 'flex';
+      const btn = addRow.querySelector('.category-add-btn');
+      if(btn){
+        btn.style.color = t.tSecondary;
+        btn.style.borderColor = t.border;
+        btn.style.background = 'transparent';
+      }
+      addRow.style.borderColor = t.divider;
+    }
+  });
+}
+
 /* ================================================================
    FORM I/O
 ================================================================ */
@@ -980,12 +1186,16 @@ function saveCurrentFormData(){
   const ud = loadUserData();
   const pr = ud.personData[ap.id] || defaultPersonRecord();
   pr.activeTab = activeTab;
-  pr.income.fixed = el('inp-fixed-income').value;
-  pr.income.variable = el('inp-var-income').value;
-  pr.expense.fixed = el('inp-fixed-exp').value;
-  pr.expense.living = el('inp-living').value;
-  pr.expense.entertainment = el('inp-ent').value;
-  pr.expense.other = el('inp-other').value;
+  pr.incomeCategories = getCategories('income').map(category => ({ ...category }));
+  pr.expenseCategories = getCategories('expense').map(category => ({ ...category }));
+  document.querySelectorAll('.js-category-input').forEach(input => {
+    const type = input.dataset.catType;
+    const id = input.dataset.catId;
+    const key = getCategoryKey(type);
+    if(!Array.isArray(pr[key])) return;
+    const target = pr[key].find(category => category.id === id);
+    if(target) target.value = input.value;
+  });
   ud.personData[ap.id] = pr;
   ud.isDark = isDark;
   saveUserData(ud);
@@ -996,12 +1206,7 @@ function loadPersonIntoForm(){
   if(!ap) return;
   const pr = getPersonData(ap.id);
   activeTab = pr.activeTab || 0;
-  el('inp-fixed-income').value = pr.income.fixed || '';
-  el('inp-var-income').value = pr.income.variable || '';
-  el('inp-fixed-exp').value = pr.expense.fixed || '';
-  el('inp-living').value = pr.expense.living || '';
-  el('inp-ent').value = pr.expense.entertainment || '';
-  el('inp-other').value = pr.expense.other || '';
+  renderFinancialInputs();
 }
 
 /* ================================================================
@@ -1011,8 +1216,8 @@ function getNum(id){ return parseFloat(el(id).value) || 0; }
 
 function recalc(){
   saveCurrentFormData();
-  const totalIncome = getNum('inp-fixed-income') + getNum('inp-var-income');
-  const totalExpense = getNum('inp-fixed-exp') + getNum('inp-living') + getNum('inp-ent') + getNum('inp-other');
+  const totalIncome = getCategoryTotal('income');
+  const totalExpense = getCategoryTotal('expense');
   const balance = totalIncome - totalExpense;
   const savingsRate = totalIncome > 0 ? (balance / totalIncome * 100) : null;
   const periodLabel = activeTab === 0 ? '本月' : '本季';
@@ -1069,14 +1274,14 @@ function renderInsights(income, expense, balance, savingsRate){
     else if(savingsRate >= 0) rows.push({dot:'#E24B4A', text:`儲蓄率 ${savingsRate.toFixed(1)}%，遠低於建議標準`, sub:'財務壓力較大，建議檢視固定支出與生活費用'});
     else rows.push({dot:'#E24B4A', text:'本期為負向現金流，支出超過收入', sub:'建議盡速找出可削減的支出項目'});
   }
-  const fixedExp = getNum('inp-fixed-exp');
+  const fixedExp = getCategoryValue('expense', 'fixed');
   if(income > 0 && fixedExp > 0){
     const r = fixedExp / income * 100;
     if(r > 40) rows.push({dot:'#E24B4A', text:`固定支出佔收入 ${r.toFixed(0)}%，比例偏高`, sub:'房租或貸款若超過 40%，財務彈性受限'});
     else if(r > 30) rows.push({dot:'#BA7517', text:`固定支出佔收入 ${r.toFixed(0)}%，尚在合理範圍`, sub:'建議維持在 30% 以下以保留足夠彈性'});
     else rows.push({dot:'#639922', text:`固定支出佔收入 ${r.toFixed(0)}%，比例健康`, sub:'固定成本控制良好，財務彈性充足'});
   }
-  const entExp = getNum('inp-ent');
+  const entExp = getCategoryValue('expense', 'entertainment');
   if(income > 0 && entExp > 0){
     const r = entExp / income * 100;
     if(r > 15) rows.push({dot:'#BA7517', text:`娛樂社交佔收入 ${r.toFixed(0)}%，稍偏高`, sub:'建議維持在收入的 10–15% 以內'});
@@ -1197,15 +1402,26 @@ function loadHistory(){
 function clearCurrentForm(){
   if(isAdminViewMode()) return;
   if(!confirm('確定要清除本期所有收支資料？')) return;
-  ['inp-fixed-income','inp-var-income','inp-fixed-exp','inp-living','inp-ent','inp-other']
-    .forEach(id => { const e = el(id); if(e) e.value = ''; });
+  const ap = getActivePerson();
+  if(!ap) return;
+  const ud = loadUserData();
+  if(!ud.personData[ap.id]) ud.personData[ap.id] = defaultPersonRecord();
+  const pr = ud.personData[ap.id];
+  pr.incomeCategories = getCategories('income').map(category => ({ ...category, value:'' }));
+  pr.expenseCategories = getCategories('expense').map(category => ({ ...category, value:'' }));
+  ud.personData[ap.id] = pr;
+  saveUserData(ud);
+  renderFinancialInputs();
+  document.querySelectorAll('.js-category-input').forEach(input => { input.value = ''; });
   recalc();
+  buildCharts();
+  renderRankings();
 }
 
 function saveRecord(){
   if(isAdminViewMode()) return;
-  const income = getNum('inp-fixed-income') + getNum('inp-var-income');
-  const expense = getNum('inp-fixed-exp') + getNum('inp-living') + getNum('inp-ent') + getNum('inp-other');
+  const income = getCategoryTotal('income');
+  const expense = getCategoryTotal('expense');
   if(income === 0 && expense === 0){ alert('請先填入收支資料再儲存。'); return; }
   const now = new Date();
   const period = activeTab === 0
@@ -1372,8 +1588,8 @@ function getRankingData(){
       const last = hist[hist.length - 1];
       income = last.income; expense = last.expense; balance = last.balance;
     } else if(p.id === ud.activePerson){
-      income = getNum('inp-fixed-income') + getNum('inp-var-income');
-      expense = getNum('inp-fixed-exp') + getNum('inp-living') + getNum('inp-ent') + getNum('inp-other');
+      income = getCategoryTotal('income');
+      expense = getCategoryTotal('expense');
       balance = income - expense;
     }
     return {id:p.id, name:p.name, income, expense, balance};
@@ -1494,7 +1710,6 @@ function applyTheme(){
   const agb=el('add-goal-btn'); if(agb){ agb.style.borderColor=t.border; agb.style.color=t.tSecondary; }
   const hls=el('history-list-section'); if(hls) hls.style.borderColor=t.divider;
   const hlt=el('history-list-title'); if(hlt) hlt.style.color=t.tTertiary;
-  const ghostBtns=document.querySelectorAll('.save-record-btn--ghost'); ghostBtns.forEach(b=>{b.style.borderColor=t.border;b.style.color=t.tSecondary;});
   [1,2,3,4,5].forEach(i => {
     const e=el('sn'+i); if(e){ e.style.background=t.tPrimary; e.style.color=t.page; }
   });
@@ -1507,6 +1722,7 @@ function applyTheme(){
   updateTabs();
   updateHeaderUI();
   renderPeopleTabs();
+  renderFinancialInputs();
   renderGoals();
 }
 

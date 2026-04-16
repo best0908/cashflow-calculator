@@ -93,6 +93,13 @@ body{
 .money-wrap{display:flex;align-items:center;border-radius:8px;border:1px solid;overflow:hidden;margin-top:2px;}
 .money-prefix{font-size:12px;font-weight:500;padding:0 8px;white-space:nowrap;flex-shrink:0;}
 .money-input{flex:1;border:none;outline:none;font-size:15px;font-weight:500;padding:9px 10px 9px 0;background:transparent;width:100%;font-family:inherit;}
+.category-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:5px;}
+.category-title-wrap{min-width:0;flex:1;}
+.category-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.category-action-btn{background:none;border:none;cursor:pointer;font-size:12px;line-height:1;padding:3px 4px;border-radius:4px;opacity:0.5;transition:opacity 0.15s,background 0.15s;}
+.category-action-btn:hover{opacity:1;}
+.category-add-row{display:flex;justify-content:flex-start;margin-top:12px;padding-top:12px;border-top:1px solid;}
+.category-add-btn{display:inline-flex;align-items:center;gap:4px;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer;border:2px dashed;background:transparent;font-family:inherit;transition:all 0.2s;}
 
 /* ── Banner ── */
 .banner{border-radius:12px;padding:18px 22px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
@@ -154,8 +161,6 @@ body{
 .save-record-section{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid;}
 .save-record-btn{padding:9px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:2px solid transparent;font-family:inherit;background:#378ADD;color:#FFFFFF;transition:opacity 0.15s;}
 .save-record-btn:hover{opacity:0.85;}
-.save-record-btn--ghost{background:transparent;border-color:#D0D4DC;color:#5A6070;}
-.save-record-btn--ghost:hover{opacity:1;border-color:#9BA3B2;color:#16191E;}
 .save-hint{font-size:12px;}
 .history-empty{font-size:13px;text-align:center;padding:20px 0;}
 
@@ -181,6 +186,8 @@ body{
 .is-readonly .ptab-actions{display:none !important;}
 .is-readonly .add-person-tab{display:none !important;}
 .is-readonly #add-goal-form{display:none !important;}
+.is-readonly .category-actions{display:none !important;}
+.is-readonly .category-add-row{display:none !important;}
 
 /* ── Admin view banner ── */
 #admin-view-banner{

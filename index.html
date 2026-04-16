@@ -56,7 +56,7 @@
     <div class="topbar">
       <div class="topbar-left">
         <div class="page-title" id="ttl">現金流健檢</div>
-        <div class="page-sub" id="sub">每月或每季填寫一次，掌握整體財務方向</div>
+        <div class="page-sub" id="sub">每月或每季紀錄一次，掌握整體財務方向</div>
       </div>
       <div class="topbar-right">
         <span id="topbar-admin-badge" style="display:none;font-size:10px;font-weight:700;background:#378ADD;color:#fff;padding:3px 8px;border-radius:99px;letter-spacing:0.04em;">管理員</span>
@@ -101,23 +101,9 @@
       <span id="sl1">收入盤點</span>
     </div>
     <div class="card" id="c-income">
-      <div class="input-grid">
-        <div class="ig">
-          <div class="il" id="il-fi">固定收入</div>
-          <div class="ih" id="ih-fi">薪資、津貼等每期固定收入</div>
-          <div class="money-wrap" id="mw-fi">
-            <span class="money-prefix" id="mp-fi">NT$</span>
-            <input class="money-input" id="inp-fixed-income" type="number" min="0" placeholder="0" oninput="recalc()"/>
-          </div>
-        </div>
-        <div class="ig">
-          <div class="il" id="il-vi">變動收入</div>
-          <div class="ih" id="ih-vi">獎金、接案等不固定收入</div>
-          <div class="money-wrap" id="mw-vi">
-            <span class="money-prefix" id="mp-vi">NT$</span>
-            <input class="money-input" id="inp-var-income" type="number" min="0" placeholder="0" oninput="recalc()"/>
-          </div>
-        </div>
+      <div id="income-items" class="input-grid"></div>
+      <div class="category-add-row" id="income-add-row">
+        <button class="category-add-btn" type="button" onclick="promptAddCategory('income')">＋ 新增收入項目</button>
       </div>
     </div>
 
@@ -126,39 +112,9 @@
       <span id="sl2">支出盤點</span>
     </div>
     <div class="card" id="c-expense">
-      <div class="input-grid">
-        <div class="ig">
-          <div class="il" id="il-fe">固定支出</div>
-          <div class="ih" id="ih-fe">房租、貸款等每期固定支出</div>
-          <div class="money-wrap" id="mw-fe">
-            <span class="money-prefix" id="mp-fe">NT$</span>
-            <input class="money-input" id="inp-fixed-exp" type="number" min="0" placeholder="0" oninput="recalc()"/>
-          </div>
-        </div>
-        <div class="ig">
-          <div class="il" id="il-le">生活費用</div>
-          <div class="ih" id="ih-le">飲食、交通、水電等必要支出</div>
-          <div class="money-wrap" id="mw-le">
-            <span class="money-prefix" id="mp-le">NT$</span>
-            <input class="money-input" id="inp-living" type="number" min="0" placeholder="0" oninput="recalc()"/>
-          </div>
-        </div>
-        <div class="ig">
-          <div class="il" id="il-ee">娛樂社交</div>
-          <div class="ih" id="ih-ee">聚餐、旅遊、休閒娛樂等支出</div>
-          <div class="money-wrap" id="mw-ee">
-            <span class="money-prefix" id="mp-ee">NT$</span>
-            <input class="money-input" id="inp-ent" type="number" min="0" placeholder="0" oninput="recalc()"/>
-          </div>
-        </div>
-        <div class="ig">
-          <div class="il" id="il-oe">其他支出</div>
-          <div class="ih" id="ih-oe">臨時性或未分類的其他支出</div>
-          <div class="money-wrap" id="mw-oe">
-            <span class="money-prefix" id="mp-oe">NT$</span>
-            <input class="money-input" id="inp-other" type="number" min="0" placeholder="0" oninput="recalc()"/>
-          </div>
-        </div>
+      <div id="expense-items" class="input-grid"></div>
+      <div class="category-add-row" id="expense-add-row">
+        <button class="category-add-btn" type="button" onclick="promptAddCategory('expense')">＋ 新增支出項目</button>
       </div>
     </div>
 
@@ -225,12 +181,11 @@
       </div>
       <div class="zero-note" id="zn1"><span class="zero-line-sample"></span><span id="znt1">結餘線位於 0 以上代表正向現金流，低於 0 代表負向現金流</span></div>
       <div class="save-record-section" id="save-section">
-        <div class="save-hint" id="save-hint">完成當期填寫後，可儲存成歷史紀錄</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="save-record-btn save-record-btn--ghost" onclick="clearCurrentForm()">清除本期</button>
-          <button class="save-record-btn" onclick="saveRecord()">儲存本期紀錄</button>
-        </div>
+      <div class="save-hint" id="save-hint">完成當期填寫後，可儲存成歷史紀錄</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="save-record-btn" onclick="saveRecord()">儲存本期紀錄</button>
       </div>
+    </div>
       <div class="history-list-section" id="history-list-section">
         <div class="history-list-title" id="history-list-title">歷史紀錄</div>
         <div id="history-list-wrap"></div>
