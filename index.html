@@ -1,0 +1,314 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#F7F8FA"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="CashflowCalculator"/>
+<title>現金流健檢</title>
+<link rel="stylesheet" href="./styles.css"/>
+<link rel="manifest" href="./manifest.webmanifest"/>
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"/>
+</head>
+<body id="body">
+
+<div id="auth-overlay" style="display:none;">
+  <div class="auth-center">
+    <div class="auth-card">
+      <button class="auth-close-btn" onclick="closeLoginModal()" title="關閉">×</button>
+      <div class="auth-icon">NT$</div>
+      <div class="auth-title">現金流健檢</div>
+      <div class="auth-sub">
+        登入後可在不同裝置間同步資料<br>
+        並管理多位成員的現金流記錄
+      </div>
+
+      <div id="google-signin-section">
+        <div id="g_id_onload"
+          data-callback="handleGoogleCredential"
+          data-auto_prompt="false"
+          data-context="signin">
+        </div>
+        <div class="auth-google-wrap">
+          <div id="google-btn-container"></div>
+        </div>
+      </div>
+
+      <div class="auth-divider">
+        <div class="auth-divider-line"></div>
+        <span class="auth-divider-text">或</span>
+        <div class="auth-divider-line"></div>
+      </div>
+      <button class="auth-guest-btn" onclick="closeLoginModal()">繼續以訪客使用</button>
+      <div class="auth-note">訪客模式的資料儲存在此裝置的瀏覽器中，不支援跨裝置同步</div>
+    </div>
+  </div>
+</div>
+
+<div id="admin-view-banner" style="display:none;"></div>
+
+<div id="main-app">
+  <div class="container">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="page-title" id="ttl">現金流健檢</div>
+        <div class="page-sub" id="sub">每月或每季填寫一次，掌握整體財務方向</div>
+      </div>
+      <div class="topbar-right">
+        <span id="topbar-admin-badge" style="display:none;font-size:10px;font-weight:700;background:#378ADD;color:#fff;padding:3px 8px;border-radius:99px;letter-spacing:0.04em;">管理員</span>
+        <div id="login-btn-wrap">
+          <button class="login-top-btn" id="login-top-btn" onclick="openLoginModal()">登入</button>
+        </div>
+        <div id="user-info-wrap" style="display:none;" class="topbar-user">
+          <div id="topbar-avatar-wrap"></div>
+          <span class="topbar-user-name" id="topbar-user-name"></span>
+          <button class="logout-top-btn" id="logout-top-btn" onclick="logout()">登出</button>
+        </div>
+        <div class="theme-switch" onclick="toggleTheme()">
+          <span style="font-size:15px;">☀️</span>
+          <div class="sw-track" id="track"><div class="sw-thumb" id="thumb"></div></div>
+          <span style="font-size:15px;">🌙</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="admin-panel" style="display:none;"></div>
+
+    <div class="people-section" id="people-section">
+      <div class="people-label" id="people-label">人員管理</div>
+      <div class="people-tabs-row" id="people-tabs-row"></div>
+      <div id="add-person-form-wrap" style="display:none;">
+        <div class="add-person-form-row">
+          <input class="ap-input" id="ap-input" type="text" placeholder="輸入成員名稱..." maxlength="20"
+            onkeydown="if(event.key==='Enter')confirmAddPerson()"/>
+          <button class="ap-confirm" onclick="confirmAddPerson()">確認</button>
+          <button class="ap-cancel" id="ap-cancel" onclick="cancelAddPerson()">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="period-tabs">
+      <button class="ptab" id="tab0" onclick="setTab(0)">本月</button>
+      <button class="ptab" id="tab1" onclick="setTab(1)">本季</button>
+    </div>
+
+    <div class="step-label">
+      <span class="step-num" id="sn1">1</span>
+      <span id="sl1">收入盤點</span>
+    </div>
+    <div class="card" id="c-income">
+      <div class="input-grid">
+        <div class="ig">
+          <div class="il" id="il-fi">固定收入</div>
+          <div class="ih" id="ih-fi">薪資、津貼等每期固定收入</div>
+          <div class="money-wrap" id="mw-fi">
+            <span class="money-prefix" id="mp-fi">NT$</span>
+            <input class="money-input" id="inp-fixed-income" type="number" min="0" placeholder="0" oninput="recalc()"/>
+          </div>
+        </div>
+        <div class="ig">
+          <div class="il" id="il-vi">變動收入</div>
+          <div class="ih" id="ih-vi">獎金、接案等不固定收入</div>
+          <div class="money-wrap" id="mw-vi">
+            <span class="money-prefix" id="mp-vi">NT$</span>
+            <input class="money-input" id="inp-var-income" type="number" min="0" placeholder="0" oninput="recalc()"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-label">
+      <span class="step-num" id="sn2">2</span>
+      <span id="sl2">支出盤點</span>
+    </div>
+    <div class="card" id="c-expense">
+      <div class="input-grid">
+        <div class="ig">
+          <div class="il" id="il-fe">固定支出</div>
+          <div class="ih" id="ih-fe">房租、貸款等每期固定支出</div>
+          <div class="money-wrap" id="mw-fe">
+            <span class="money-prefix" id="mp-fe">NT$</span>
+            <input class="money-input" id="inp-fixed-exp" type="number" min="0" placeholder="0" oninput="recalc()"/>
+          </div>
+        </div>
+        <div class="ig">
+          <div class="il" id="il-le">生活費用</div>
+          <div class="ih" id="ih-le">飲食、交通、水電等必要支出</div>
+          <div class="money-wrap" id="mw-le">
+            <span class="money-prefix" id="mp-le">NT$</span>
+            <input class="money-input" id="inp-living" type="number" min="0" placeholder="0" oninput="recalc()"/>
+          </div>
+        </div>
+        <div class="ig">
+          <div class="il" id="il-ee">娛樂社交</div>
+          <div class="ih" id="ih-ee">聚餐、旅遊、休閒娛樂等支出</div>
+          <div class="money-wrap" id="mw-ee">
+            <span class="money-prefix" id="mp-ee">NT$</span>
+            <input class="money-input" id="inp-ent" type="number" min="0" placeholder="0" oninput="recalc()"/>
+          </div>
+        </div>
+        <div class="ig">
+          <div class="il" id="il-oe">其他支出</div>
+          <div class="ih" id="ih-oe">臨時性或未分類的其他支出</div>
+          <div class="money-wrap" id="mw-oe">
+            <span class="money-prefix" id="mp-oe">NT$</span>
+            <input class="money-input" id="inp-other" type="number" min="0" placeholder="0" oninput="recalc()"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-label">
+      <span class="step-num" id="sn3">3</span>
+      <span id="sl3">現金流結果</span>
+    </div>
+    <div class="banner" id="result-banner">
+      <div>
+        <div class="banner-status" id="banner-status">本期現金流狀態</div>
+        <div class="banner-amount" id="banner-amount">NT$ 0</div>
+      </div>
+      <span class="banner-tag" id="banner-tag">等待輸入資料</span>
+    </div>
+    <div class="metrics">
+      <div class="metric" id="m1">
+        <div class="metric-label" id="ml1">總收入</div>
+        <div class="metric-value" id="mv1">0</div>
+        <div class="metric-sub" id="ms1" style="color:#1D9E75;">本期合計</div>
+      </div>
+      <div class="metric" id="m2">
+        <div class="metric-label" id="ml2">總支出</div>
+        <div class="metric-value" id="mv2">0</div>
+        <div class="metric-sub" id="ms2" style="color:#E24B4A;">本期合計</div>
+      </div>
+      <div class="metric" id="m3">
+        <div class="metric-label" id="ml3">儲蓄率</div>
+        <div class="metric-value" id="mv3">-</div>
+        <div class="metric-sub" id="ms3">建議至少 20%</div>
+      </div>
+    </div>
+
+    <div class="card" id="c-insight">
+      <div class="chart-title" id="ct-insight" style="margin-bottom:12px;">財務洞察</div>
+      <div id="insights-list"></div>
+      <div class="rate-section" id="rate-section">
+        <div class="rate-lbl" id="rate-lbl"><span>儲蓄率</span><span id="rate-val">-</span></div>
+        <div class="rate-track" id="rate-track">
+          <div class="rate-fill" id="rate-fill" style="width:0%;"></div>
+          <div class="rate-marker" style="left:20%;"></div>
+        </div>
+        <div class="rate-hint" id="rate-hint">建議至少維持 20% 的儲蓄率</div>
+      </div>
+    </div>
+
+    <div class="step-label">
+      <span class="step-num" id="sn4">4</span>
+      <span id="sl4">趨勢圖表</span>
+    </div>
+    <div class="card" id="c-trend">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title" id="ct-trend">收支趨勢</div>
+          <div class="chart-sub" id="cs-trend">收入、支出與結餘的歷史變化</div>
+        </div>
+        <div class="legend" id="leg1">
+          <span class="leg-item"><span class="leg-sq" style="background:#378ADD;"></span><span id="ll1">收入</span></span>
+          <span class="leg-item"><span class="leg-sq" style="background:#E24B4A;"></span><span id="ll2">支出</span></span>
+          <span class="leg-item"><span class="leg-sq" style="background:#1D9E75;"></span><span id="ll3">結餘</span></span>
+        </div>
+      </div>
+      <div style="position:relative;width:100%;height:230px;">
+        <canvas id="trendChart" role="img" aria-label="收支趨勢圖">收支趨勢圖</canvas>
+      </div>
+      <div class="zero-note" id="zn1"><span class="zero-line-sample"></span><span id="znt1">結餘線位於 0 以上代表正向現金流，低於 0 代表負向現金流</span></div>
+      <div class="save-record-section" id="save-section">
+        <div class="save-hint" id="save-hint">完成當期填寫後，可儲存成歷史紀錄</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="save-record-btn save-record-btn--ghost" onclick="clearCurrentForm()">清除本期</button>
+          <button class="save-record-btn" onclick="saveRecord()">儲存本期紀錄</button>
+        </div>
+      </div>
+      <div class="history-list-section" id="history-list-section">
+        <div class="history-list-title" id="history-list-title">歷史紀錄</div>
+        <div id="history-list-wrap"></div>
+      </div>
+    </div>
+    <div class="card" id="c-balance">
+      <div class="chart-head">
+        <div><div class="chart-title" id="ct-balance">每期現金流比較</div></div>
+      </div>
+      <div style="position:relative;width:100%;height:170px;">
+        <canvas id="balanceChart" role="img" aria-label="現金流柱狀圖">現金流柱狀圖</canvas>
+      </div>
+      <div class="zero-note" id="zn2"><span class="zero-line-sample"></span><span id="znt2">正值代表正向現金流，負值代表負向現金流</span></div>
+    </div>
+
+    <div class="step-label">
+      <span class="step-num" id="sn5">5</span>
+      <span id="sl5">儲蓄目標</span>
+    </div>
+    <div class="card" id="c-goals">
+      <div class="goals-list" id="goals-list"></div>
+      <div class="add-goal-form" id="add-goal-form">
+        <div class="form-row">
+          <div class="form-group">
+            <div class="form-label" id="fl-gname">目標名稱</div>
+            <input class="form-input" id="inp-gname" type="text" placeholder="例如：出國旅遊"/>
+          </div>
+          <div class="form-group">
+            <div class="form-label" id="fl-gtarget">目標金額 (NT$)</div>
+            <input class="form-input" id="inp-gtarget" type="number" min="0" placeholder="0"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <div class="form-label" id="fl-gsaved">目前已存 (NT$)</div>
+            <input class="form-input" id="inp-gsaved" type="number" min="0" placeholder="0"/>
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <div class="form-label" style="opacity:0;">新增</div>
+            <button class="add-goal-btn" id="add-goal-btn" onclick="addGoal()">新增目標</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="rankings-section" style="display:none;">
+      <div class="step-label">
+        <span class="step-num" id="sn6">6</span>
+        <span id="sl6">成員排名</span>
+      </div>
+      <div class="card" id="c-cf-rank">
+        <div class="chart-title" id="ct-cf-rank" style="margin-bottom:14px;">
+          現金流排名 <span id="cf-rank-sub" style="font-size:11px;font-weight:400;opacity:0.6;">依最新一筆結餘排序</span>
+        </div>
+        <div id="cf-rank-list"></div>
+      </div>
+      <div class="card" id="c-exp-rank">
+        <div class="chart-title" id="ct-exp-rank" style="margin-bottom:14px;">
+          支出排名
+          <span id="exp-rank-sub" style="font-size:11px;font-weight:400;opacity:0.6;">依最新一筆支出排序</span>
+        </div>
+        <div id="exp-rank-list"></div>
+      </div>
+    </div>
+
+    <div class="save-note">
+      <span class="save-note-pill" id="save-pill">載入中...</span>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.0.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.0.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore-compat.js"></script>
+<script src="./firebase-config.js"></script>
+<script src="./app.js"></script>
+<script src="https://accounts.google.com/gsi/client" async onload="window.onGoogleLibraryLoad && window.onGoogleLibraryLoad()"></script>
+</body>
+</html>

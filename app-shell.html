@@ -1,0 +1,303 @@
+﻿﻿<!-- ===================== AUTH OVERLAY (?餃 Modal) ===================== -->
+<div id="auth-overlay" style="display:none;">
+<div class="auth-center">
+  <div class="auth-card">
+    <button class="auth-close-btn" onclick="closeLoginModal()" title="??">??/button>
+    <div class="auth-icon">?</div>
+    <div class="auth-title">?暸?瘚瑼?/div>
+    <div class="auth-sub">?餃敺?其???蝵桅??郊鞈?<br>銝衣恣??雿??∠??暸?瘚???/div>
+
+    <div id="google-signin-section">
+      <div id="g_id_onload"
+        data-callback="handleGoogleCredential"
+        data-auto_prompt="false"
+        data-context="signin">
+      </div>
+      <div class="auth-google-wrap">
+        <div id="google-btn-container"></div>
+      </div>
+    </div>
+
+    <div class="auth-divider">
+      <div class="auth-divider-line"></div>
+      <span class="auth-divider-text">??/span>
+      <div class="auth-divider-line"></div>
+    </div>
+    <button class="auth-guest-btn" onclick="closeLoginModal()">蝜潛?隞亥赤摰Ｖ蝙??/button>
+    <div class="auth-note">閮芸恥璅∪????摮甇方?蝵桃??汗?其葉嚗??舀頝刻?蝵桀?甇?/div>
+  </div>
+</div><!-- /auth-center -->
+</div>
+
+<!-- ===================== 蝞∠??⊥炎閬帖撟??箏??券??ａ?蝡荔?===================== -->
+<div id="admin-view-banner" style="display:none;"></div>
+
+<!-- ===================== MAIN APP ===================== -->
+<div id="main-app">
+<div class="container">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="page-title" id="ttl">?暸?瘚瑼?/div>
+      <div class="page-sub" id="sub">瘥???摮?‵撖思?甈∴???湧?鞎∪??孵?</div>
+    </div>
+    <div class="topbar-right">
+      <!-- 蝞∠??∪噬蝡?-->
+      <span id="topbar-admin-badge" style="display:none;font-size:10px;font-weight:700;background:#378ADD;color:#fff;padding:3px 8px;border-radius:99px;letter-spacing:0.04em;">蝞∠???/span>
+      <!-- ?芰?伐?憿舐內?餃?? -->
+      <div id="login-btn-wrap">
+        <button class="login-top-btn" id="login-top-btn" onclick="openLoginModal()">?餃</button>
+      </div>
+      <!-- Google ?餃敺?憿舐內雿輻??閮?-->
+      <div id="user-info-wrap" style="display:none;" class="topbar-user">
+        <div id="topbar-avatar-wrap"></div>
+        <span class="topbar-user-name" id="topbar-user-name"></span>
+        <button class="logout-top-btn" id="logout-top-btn" onclick="logout()">?餃</button>
+      </div>
+      <!-- 銝駁??? -->
+      <div class="theme-switch" onclick="toggleTheme()">
+        <span style="font-size:15px;">?儭?/span>
+        <div class="sw-track" id="track"><div class="sw-thumb" id="thumb"></div></div>
+        <span style="font-size:15px;">??</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 蝞∠??⊿?選??恣??航?嚗?-->
+  <div id="admin-panel" style="display:none;"></div>
+
+  <!-- People management -->
+  <div class="people-section" id="people-section">
+    <div class="people-label" id="people-label">鈭箏蝞∠?</div>
+    <div class="people-tabs-row" id="people-tabs-row"></div>
+    <div id="add-person-form-wrap" style="display:none;">
+      <div class="add-person-form-row">
+        <input class="ap-input" id="ap-input" type="text" placeholder="頛詨憪?..." maxlength="20"
+          onkeydown="if(event.key==='Enter')confirmAddPerson()"/>
+        <button class="ap-confirm" onclick="confirmAddPerson()">?啣?</button>
+        <button class="ap-cancel" id="ap-cancel" onclick="cancelAddPerson()">??</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Period tabs -->
+  <div class="period-tabs">
+    <button class="ptab" id="tab0" onclick="setTab(0)">瘥?瑼Ｚ?</button>
+    <button class="ptab" id="tab1" onclick="setTab(1)">瘥迤瑼Ｚ?</button>
+  </div>
+
+  <!-- Step 1: Income -->
+  <div class="step-label">
+    <span class="step-num" id="sn1">1</span>
+    <span id="sl1">?嗅靘?</span>
+  </div>
+  <div class="card" id="c-income">
+    <div class="input-grid">
+      <div class="ig">
+        <div class="il" id="il-fi">?箏??嗅</div>
+        <div class="ih" id="ih-fi">?芾?????亦?</div>
+        <div class="money-wrap" id="mw-fi">
+          <span class="money-prefix" id="mp-fi">NT$</span>
+          <input class="money-input" id="inp-fixed-income" type="number" min="0" placeholder="0" oninput="recalc()"/>
+        </div>
+      </div>
+      <div class="ig">
+        <div class="il" id="il-vi">霈??嗅</div>
+        <div class="ih" id="ih-vi">?交?????鞈??</div>
+        <div class="money-wrap" id="mw-vi">
+          <span class="money-prefix" id="mp-vi">NT$</span>
+          <input class="money-input" id="inp-var-income" type="number" min="0" placeholder="0" oninput="recalc()"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Expense -->
+  <div class="step-label">
+    <span class="step-num" id="sn2">2</span>
+    <span id="sl2">?臬??</span>
+  </div>
+  <div class="card" id="c-expense">
+    <div class="input-grid">
+      <div class="ig">
+        <div class="il" id="il-fe">?箏??臬</div>
+        <div class="ih" id="ih-fe">?輻??硫甈整??芰?</div>
+        <div class="money-wrap" id="mw-fe">
+          <span class="money-prefix" id="mp-fe">NT$</span>
+          <input class="money-input" id="inp-fixed-exp" type="number" min="0" placeholder="0" oninput="recalc()"/>
+        </div>
+      </div>
+      <div class="ig">
+        <div class="il" id="il-le">?暑鞎餌</div>
+        <div class="ih" id="ih-le">擗ㄡ?漱?撣貉頃??/div>
+        <div class="money-wrap" id="mw-le">
+          <span class="money-prefix" id="mp-le">NT$</span>
+          <input class="money-input" id="inp-living" type="number" min="0" placeholder="0" oninput="recalc()"/>
+        </div>
+      </div>
+      <div class="ig">
+        <div class="il" id="il-ee">憡?蝷曆漱</div>
+        <div class="ih" id="ih-ee">憭?????望???/div>
+        <div class="money-wrap" id="mw-ee">
+          <span class="money-prefix" id="mp-ee">NT$</span>
+          <input class="money-input" id="inp-ent" type="number" min="0" placeholder="0" oninput="recalc()"/>
+        </div>
+      </div>
+      <div class="ig">
+        <div class="il" id="il-oe">?嗡??臬</div>
+        <div class="ih" id="ih-oe">?怎??脖耨????/div>
+        <div class="money-wrap" id="mw-oe">
+          <span class="money-prefix" id="mp-oe">NT$</span>
+          <input class="money-input" id="inp-other" type="number" min="0" placeholder="0" oninput="recalc()"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: Result -->
+  <div class="step-label">
+    <span class="step-num" id="sn3">3</span>
+    <span id="sl3">?交炎蝯?</span>
+  </div>
+  <div class="banner" id="result-banner">
+    <div>
+      <div class="banner-status" id="banner-status">?祆??暸?瘚???/div>
+      <div class="banner-amount" id="banner-amount">NT$ 0</div>
+    </div>
+    <span class="banner-tag" id="banner-tag">隢‵?交?航???/span>
+  </div>
+  <div class="metrics">
+    <div class="metric" id="m1">
+      <div class="metric-label" id="ml1">蝮賣??/div>
+      <div class="metric-value" id="mv1">0</div>
+      <div class="metric-sub" id="ms1" style="color:#1D9E75;">?祆?</div>
+    </div>
+    <div class="metric" id="m2">
+      <div class="metric-label" id="ml2">蝮賣??/div>
+      <div class="metric-value" id="mv2">0</div>
+      <div class="metric-sub" id="ms2" style="color:#E24B4A;">?祆?</div>
+    </div>
+    <div class="metric" id="m3">
+      <div class="metric-label" id="ml3">?脰???/div>
+      <div class="metric-value" id="mv3">-</div>
+      <div class="metric-sub" id="ms3">撱箄降 ??20%</div>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="card" id="c-insight">
+    <div class="chart-title" id="ct-insight" style="margin-bottom:12px;">鞎∪?瘣?</div>
+    <div id="insights-list"></div>
+    <div class="rate-section" id="rate-section">
+      <div class="rate-lbl" id="rate-lbl"><span>?脰???/span><span id="rate-val">-</span></div>
+      <div class="rate-track" id="rate-track">
+        <div class="rate-fill" id="rate-fill" style="width:0%;"></div>
+        <div class="rate-marker" style="left:20%;"></div>
+      </div>
+      <div class="rate-hint" id="rate-hint">蝝? = 撱箄降?雿?皞?20%</div>
+    </div>
+  </div>
+
+  <!-- Step 4: Trend -->
+  <div class="step-label">
+    <span class="step-num" id="sn4">4</span>
+    <span id="sl4">頞典韏啣?</span>
+  </div>
+  <div class="card" id="c-trend">
+    <div class="chart-head">
+      <div>
+        <div class="chart-title" id="ct-trend">?嗆頞典</div>
+        <div class="chart-sub" id="cs-trend">蝝???箸??像銵∠?</div>
+      </div>
+      <div class="legend" id="leg1">
+        <span class="leg-item"><span class="leg-sq" style="background:#378ADD;"></span><span id="ll1">?嗅</span></span>
+        <span class="leg-item"><span class="leg-sq" style="background:#E24B4A;"></span><span id="ll2">?臬</span></span>
+        <span class="leg-item"><span class="leg-sq" style="background:#1D9E75;"></span><span id="ll3">蝯?</span></span>
+      </div>
+    </div>
+    <div style="position:relative;width:100%;height:230px;">
+      <canvas id="trendChart" role="img" aria-label="?嗆頞典????>?嗆頞典????/canvas>
+    </div>
+    <div class="zero-note" id="zn1"><span class="zero-line-sample"></span><span id="znt1">蝯??函?銝 = 甇???暸?瘚?雿蝺?= 鞎??暸?瘚?/span></div>
+    <div class="save-record-section" id="save-section">
+      <div class="save-hint" id="save-hint">憛怠??祆?鞈?敺??脣?隞亙??亥隅?Ｗ?</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="save-record-btn save-record-btn--ghost" onclick="clearCurrentForm()">皜?祆?</button>
+        <button class="save-record-btn" onclick="saveRecord()">?脣??祆?蝝??/button>
+      </div>
+    </div>
+    <!-- 甇瑕蝝????-->
+    <div class="history-list-section" id="history-list-section">
+      <div class="history-list-title" id="history-list-title">甇瑕蝝??/div>
+      <div id="history-list-wrap"></div>
+    </div>
+  </div>
+  <div class="card" id="c-balance">
+    <div class="chart-head">
+      <div><div class="chart-title" id="ct-balance">瘥??暸?瘚?擗?/div></div>
+    </div>
+    <div style="position:relative;width:100%;height:170px;">
+      <canvas id="balanceChart" role="img" aria-label="瘥??暸?瘚?擗璇?">瘥??暸?瘚?擗?/canvas>
+    </div>
+    <div class="zero-note" id="zn2"><span class="zero-line-sample"></span><span id="znt2">蝬 = 甇???暸?瘚?嚗?蝝 = 鞎??暸?瘚?/span></div>
+  </div>
+
+  <!-- Step 5: Goals -->
+  <div class="step-label">
+    <span class="step-num" id="sn5">5</span>
+    <span id="sl5">摮狡?格?</span>
+  </div>
+  <div class="card" id="c-goals">
+    <div class="goals-list" id="goals-list"></div>
+    <div class="add-goal-form" id="add-goal-form">
+      <div class="form-row">
+        <div class="form-group">
+          <div class="form-label" id="fl-gname">?格??迂</div>
+          <input class="form-input" id="inp-gname" type="text" placeholder="靘??箏???"/>
+        </div>
+        <div class="form-group">
+          <div class="form-label" id="fl-gtarget">?格??? (NT$)</div>
+          <input class="form-input" id="inp-gtarget" type="number" min="0" placeholder="0"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <div class="form-label" id="fl-gsaved">?桀?撌脣? (NT$)</div>
+          <input class="form-input" id="inp-gsaved" type="number" min="0" placeholder="0"/>
+        </div>
+        <div class="form-group" style="justify-content:flex-end;">
+          <div class="form-label" style="opacity:0;">?啣?</div>
+          <button class="add-goal-btn" id="add-goal-btn" onclick="addGoal()">嚗??啣??格?</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 6: Rankings (shown when 2+ people) -->
+  <div id="rankings-section" style="display:none;">
+    <div class="step-label">
+      <span class="step-num" id="sn6">6</span>
+      <span id="sl6">鈭箏??</span>
+    </div>
+    <div class="card" id="c-cf-rank">
+      <div class="chart-title" id="ct-cf-rank" style="margin-bottom:14px;">
+        ?暸?瘚???        <span id="cf-rank-sub" style="font-size:11px;font-weight:400;opacity:0.6;">嚗?擗?擃?蝚砌?嚗?/span>
+      </div>
+      <div id="cf-rank-list"></div>
+    </div>
+    <div class="card" id="c-exp-rank">
+      <div class="chart-title" id="ct-exp-rank" style="margin-bottom:14px;">
+        ?臬??
+        <span id="exp-rank-sub" style="font-size:11px;font-weight:400;opacity:0.6;">嚗鞎餅?憭?蝚砌?嚗?/span>
+      </div>
+      <div id="exp-rank-list"></div>
+    </div>
+  </div>
+
+  <div class="save-note">
+    <span class="save-note-pill" id="save-pill">??鞈??芸??脣?嚗????Ｖ???/span>
+  </div>
+
+</div><!-- /container -->
+</div><!-- /main-app -->
